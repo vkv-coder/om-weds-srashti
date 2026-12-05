@@ -141,7 +141,9 @@ async function renderHomePage(container) {
 
   const { data, error } = await db.from('wd_itinerary').select('*').order('event_date').order('start_time');
   const listEl = document.getElementById('itinerary-list');
-  if (error || !data || data.length === 0) {
+  if (error) {
+    listEl.innerHTML = `<div class="error-msg">Could not load. ${error.message}</div>`;
+  } else if (!data || data.length === 0) {
     listEl.innerHTML = `<div class="empty-state"><p>No functions added yet. Check back soon.</p></div>`;
   } else {
     listEl.innerHTML = data.map(ev => `
@@ -273,7 +275,11 @@ async function renderAnnouncementsPage(container) {
   renderPushCard();
   const { data, error } = await db.from('wd_announcements').select('*').order('created_at', { ascending: false });
   const listEl = document.getElementById('announcements-list');
-  if (error || !data || data.length === 0) {
+  if (error) {
+    listEl.innerHTML = `<div class="error-msg">Could not load. ${error.message}</div>`;
+    return;
+  }
+  if (!data || data.length === 0) {
     listEl.innerHTML = `<div class="empty-state"><p>No announcements yet.</p></div>`;
     return;
   }
@@ -539,7 +545,11 @@ async function renderGalleryPage(container) {
 async function loadGallery() {
   const { data, error } = await db.rpc('wd_get_gallery', { p_code: currentFamily.code });
   const grid = document.getElementById('gallery-grid');
-  if (error || !data || data.length === 0) {
+  if (error) {
+    grid.innerHTML = `<div class="error-msg">Could not load. ${error.message}</div>`;
+    return;
+  }
+  if (!data || data.length === 0) {
     grid.innerHTML = `<div class="empty-state"><p>No photos yet. Be the first to add one!</p></div>`;
     return;
   }
