@@ -9,15 +9,19 @@
 -- re-validate the family code / admin token on every call.
 -- ==========================================
 
+-- Default stay venue: everyone stays at the same resort, so new families
+-- pick this up automatically; a family can still override via Save Stay.
 create table if not exists wd_families (
   code text primary key,
   family_name text not null,
   created_at timestamptz not null default now(),
-  stay_place_name text,
-  stay_map_link text,
+  stay_place_name text default 'Padmavati Hotel & Resort',
+  stay_map_link text default 'https://maps.app.goo.gl/MzNAwqGtba2rb5RH9?g_st=ac',
   stay_coordinator_name text,
   stay_coordinator_phone text
 );
+alter table wd_families alter column stay_place_name set default 'Padmavati Hotel & Resort';
+alter table wd_families alter column stay_map_link set default 'https://maps.app.goo.gl/MzNAwqGtba2rb5RH9?g_st=ac';
 
 create table if not exists wd_members (
   id uuid primary key default gen_random_uuid(),
