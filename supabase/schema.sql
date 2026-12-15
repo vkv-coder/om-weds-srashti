@@ -1012,5 +1012,5 @@ grant execute on function wd_admin_list_gallery(uuid) to anon, authenticated;
 -- object itself, leaving orphaned files.
 
 -- One-time: set the admin PIN (bcrypt via pgcrypto, lives in `extensions` schema on this project).
-insert into wd_admin_secret (id, pin_hash) values (1, extensions.crypt('@AumSrashti27', extensions.gen_salt('bf')))
+insert into wd_admin_secret (id, pin_hash) values (1, extensions.crypt('9999', extensions.gen_salt('bf')))
 on conflict (id) do update set pin_hash = excluded.pin_hash;
