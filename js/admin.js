@@ -195,10 +195,12 @@ function renderFamiliesList() {
     const expanded = _expandedFamilies.has(f.code);
     const priority = familyHighlightPriority(f);
     const headerBg = priority === 1 ? '#FFF3CD' : (priority === 0 ? '#DCEFDC' : 'transparent');
+    const totalCount = (f.members || []).length;
+    const attendingCount = (f.members || []).filter(m => m.attending_status === 'attending').length;
     return `
     <div class="member-row">
       <div class="section-header" style="cursor:pointer;padding:6px;border-radius:6px;background:${headerBg};" onclick="toggleFamilyExpand('${f.code}')">
-        <div class="member-name"><span id="family-caret-${f.code}">${expanded ? '▾' : '▸'}</span> ${escapeHtml(f.family_name)} <span class="form-hint">(${escapeHtml(f.code)})</span></div>
+        <div class="member-name"><span id="family-caret-${f.code}">${expanded ? '▾' : '▸'}</span> ${escapeHtml(f.family_name)} <span class="form-hint">(${escapeHtml(f.code)}) (${totalCount}/${attendingCount})</span></div>
         <div style="display:flex;gap:6px;">
           <button class="btn-secondary btn-sm" onclick="event.stopPropagation(); renameFamilyPrompt('${f.code}', '${escapeHtml(f.family_name).replace(/'/g, "\\'")}')">Edit</button>
           <button class="btn-danger btn-sm" onclick="event.stopPropagation(); deleteFamily('${f.code}')">Delete</button>
