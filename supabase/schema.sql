@@ -517,13 +517,13 @@ begin
       'stay_coordinator_name', f.stay_coordinator_name, 'stay_coordinator_phone', f.stay_coordinator_phone,
       'members', coalesce((
         select jsonb_agg(jsonb_build_object(
-          'id', m.id, 'name', m.name, 'room_no', m.room_no, 'sort_order', m.sort_order,
+          'id', m.id, 'name', m.name, 'room_no', m.room_no, 'sort_order', m.sort_order, 'member_no', m.member_no,
           'member_code', f.code || '/' || m.member_no, 'remarks', m.remarks,
           'attending_status', m.attending_status
         ) order by m.sort_order, m.name)
         from wd_members m where m.family_code = f.code
       ), '[]'::jsonb)
-    ) order by f.created_at desc)
+    ) order by lower(f.family_name) asc)
     from wd_families f
   ), '[]'::jsonb);
 end;
@@ -587,10 +587,12 @@ declare
 begin
   perform wd_assert_admin(p_token);
   insert into wd_families (code, family_name) values (v_code, p_family_name);
+  -- head of family is always member_no 1, same shape/fields as any other member
+  insert into wd_members (family_code, name, sort_order, member_no) values (v_code, p_family_name, -1, 1);
   foreach v_name in array p_member_names loop
     if trim(v_name) <> '' then
       v_i := v_i + 1;
-      insert into wd_members (family_code, name, sort_order, member_no) values (v_code, trim(v_name), v_i - 1, v_i);
+      insert into wd_members (family_code, name, sort_order, member_no) values (v_code, trim(v_name), v_i - 1, v_i + 1);
     end if;
   end loop;
 end;
@@ -625,7 +627,7 @@ declare
   v_next_member_no int;
 begin
   perform wd_assert_admin(p_token);
-  select coalesce(max(sort_order) + 1, 0), coalesce(max(member_no) + 1, 1)
+  select coalesce(max(sort_order) + 1, 0), coalesce(max(member_no) + 1, 2)
     into v_next_sort, v_next_member_no
     from wd_members where family_code = v_code;
   insert into wd_members (family_code, name, sort_order, member_no) values (v_code, trim(p_name), v_next_sort, v_next_member_no)
@@ -659,7 +661,7 @@ begin
   if v_name = '' then
     raise exception 'Name is required.';
   end if;
-  select coalesce(max(sort_order) + 1, 0), coalesce(max(member_no) + 1, 1)
+  select coalesce(max(sort_order) + 1, 0), coalesce(max(member_no) + 1, 2)
     into v_next_sort, v_next_member_no
     from wd_members where family_code = v_code;
   insert into wd_members (family_code, name, sort_order, member_no)
@@ -684,6 +686,9 @@ set search_path = public
 as $$
 begin
   perform wd_assert_admin(p_token);
+  if exists (select 1 from wd_members where id = p_member_id and member_no = 1) then
+    raise exception 'Cannot remove the head of family. Use Edit on the family instead.';
+  end if;
   delete from wd_members where id = p_member_id;
 end;
 $$;

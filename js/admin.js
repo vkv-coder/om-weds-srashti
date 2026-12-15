@@ -176,20 +176,17 @@ function renderFamiliesList() {
   let families = adminFamilies;
   if (query) {
     families = families.filter(f =>
-      f.family_name.toLowerCase().includes(query) ||
-      f.code.toLowerCase().includes(query) ||
-      (f.members || []).some(m => m.name.toLowerCase().includes(query) || (m.room_no && m.room_no.toLowerCase().includes(query)))
+      f.family_name.toLowerCase().startsWith(query) ||
+      f.code.toLowerCase().startsWith(query)
     );
-    families.forEach(f => _expandedFamilies.add(f.code));
   }
   if (families.length === 0) { listEl.innerHTML = `<div class="empty-state"><p>${adminFamilies.length === 0 ? 'No families added yet.' : 'No matching families.'}</p></div>`; return; }
   listEl.innerHTML = families.map(f => {
     const expanded = _expandedFamilies.has(f.code);
-    const memberCount = (f.members || []).length;
     return `
     <div class="member-row">
       <div class="section-header" style="cursor:pointer;" onclick="toggleFamilyExpand('${f.code}')">
-        <div class="member-name"><span id="family-caret-${f.code}">${expanded ? '▾' : '▸'}</span> ${escapeHtml(f.family_name)} <span class="form-hint">(code: ${escapeHtml(f.code)} · ${memberCount} member${memberCount === 1 ? '' : 's'})</span></div>
+        <div class="member-name"><span id="family-caret-${f.code}">${expanded ? '▾' : '▸'}</span> ${escapeHtml(f.family_name)} <span class="form-hint">(${escapeHtml(f.code)})</span></div>
         <div style="display:flex;gap:6px;">
           <button class="btn-secondary btn-sm" onclick="event.stopPropagation(); renameFamilyPrompt('${f.code}', '${escapeHtml(f.family_name).replace(/'/g, "\\'")}')">Edit</button>
           <button class="btn-danger btn-sm" onclick="event.stopPropagation(); deleteFamily('${f.code}')">Delete</button>
@@ -211,7 +208,7 @@ function renderFamiliesList() {
         ${(f.members || []).map(m => `
           <div style="margin-top:8px;">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="min-width:150px;">${escapeHtml(m.name)} <span class="form-hint">(${escapeHtml(m.member_code)})</span></span>
+              <span style="min-width:150px;">${escapeHtml(m.name)} <span class="form-hint">(${escapeHtml(m.member_code)}${m.member_no === 1 ? ' · Head' : ''})</span></span>
               <button class="btn-secondary btn-sm" onclick="renameMemberPrompt('${m.id}', '${escapeHtml(m.name).replace(/'/g, "\\'")}')">✏️ Edit Name</button>
               ${attendingBadge(m.attending_status)}
               <select onchange="saveAttending('${m.id}', this.value)" style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;">
@@ -221,7 +218,7 @@ function renderFamiliesList() {
               </select>
               <input type="text" placeholder="Room no." value="${escapeHtml(m.room_no || '')}" style="width:110px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;" id="room-${m.id}">
               <button class="btn-secondary btn-sm" onclick="saveRoom('${m.id}')">Save Room</button>
-              <button class="btn-danger btn-sm" onclick="deleteMember('${m.id}','${f.code}')">Remove</button>
+              ${m.member_no === 1 ? '' : `<button class="btn-danger btn-sm" onclick="deleteMember('${m.id}','${f.code}')">Remove</button>`}
             </div>
             ${m.remarks ? `<div class="form-hint" style="margin-top:2px;">📝 ${escapeHtml(m.remarks)}</div>` : ''}
           </div>
