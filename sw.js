@@ -1,4 +1,4 @@
-const CACHE_NAME = 'om-srashti-v37';
+const CACHE_NAME = 'om-srashti-v38';
 const SHELL_FILES = [
   '/index.html',
   '/admin.html',

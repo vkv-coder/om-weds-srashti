@@ -135,7 +135,7 @@ async function renderFamiliesTab(container) {
   _expandedFamilies.clear();
   container.innerHTML = `
     <div class="card">
-      <div class="section-header"><h3>Families</h3><button class="btn-primary btn-sm" onclick="openAddFamilyModal()">+ Add Family</button></div>
+      <div class="section-header"><h3>Families <span id="families-total" class="form-hint"></span></h3><button class="btn-primary btn-sm" onclick="openAddFamilyModal()">+ Add Family</button></div>
       <div class="form-group"><input type="text" id="family-search" placeholder="Search by family name, code (e.g. v001), or room no..." oninput="renderFamiliesList()"></div>
       <div id="families-list">Loading...</div>
     </div>
@@ -181,6 +181,12 @@ function familyHighlightPriority(f) {
 function renderFamiliesList() {
   const listEl = document.getElementById('families-list');
   if (!listEl) return;
+  const totalBadge = document.getElementById('families-total');
+  if (totalBadge) {
+    const grandTotal = adminFamilies.reduce((s, f) => s + (f.members || []).length, 0);
+    const grandAttending = adminFamilies.reduce((s, f) => s + (f.members || []).filter(m => m.attending_status === 'attending').length, 0);
+    totalBadge.textContent = `(${grandTotal}/${grandAttending})`;
+  }
   const query = (document.getElementById('family-search').value || '').trim().toLowerCase();
   let families = adminFamilies;
   if (query) {
