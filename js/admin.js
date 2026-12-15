@@ -169,6 +169,15 @@ async function renameMemberPrompt(memberId, currentName) {
   loadFamilies();
 }
 
+function familyHighlightPriority(f) {
+  const attendingMembers = (f.members || []).filter(m => m.attending_status === 'attending');
+  const needsRoom = attendingMembers.some(m => !m.room_no);
+  const roomDone = attendingMembers.length > 0 && !needsRoom;
+  if (roomDone) return 0; // green - room allotment complete
+  if (needsRoom) return 1; // yellow - room allotment pending
+  return 2; // nobody marked attending yet
+}
+
 function renderFamiliesList() {
   const listEl = document.getElementById('families-list');
   if (!listEl) return;
@@ -180,12 +189,15 @@ function renderFamiliesList() {
       f.code.toLowerCase().startsWith(query)
     );
   }
+  families = families.slice().sort((a, b) => familyHighlightPriority(a) - familyHighlightPriority(b));
   if (families.length === 0) { listEl.innerHTML = `<div class="empty-state"><p>${adminFamilies.length === 0 ? 'No families added yet.' : 'No matching families.'}</p></div>`; return; }
   listEl.innerHTML = families.map(f => {
     const expanded = _expandedFamilies.has(f.code);
+    const priority = familyHighlightPriority(f);
+    const headerBg = priority === 1 ? '#FFF3CD' : (priority === 0 ? '#DCEFDC' : 'transparent');
     return `
     <div class="member-row">
-      <div class="section-header" style="cursor:pointer;" onclick="toggleFamilyExpand('${f.code}')">
+      <div class="section-header" style="cursor:pointer;padding:6px;border-radius:6px;background:${headerBg};" onclick="toggleFamilyExpand('${f.code}')">
         <div class="member-name"><span id="family-caret-${f.code}">${expanded ? '▾' : '▸'}</span> ${escapeHtml(f.family_name)} <span class="form-hint">(${escapeHtml(f.code)})</span></div>
         <div style="display:flex;gap:6px;">
           <button class="btn-secondary btn-sm" onclick="event.stopPropagation(); renameFamilyPrompt('${f.code}', '${escapeHtml(f.family_name).replace(/'/g, "\\'")}')">Edit</button>
@@ -205,8 +217,12 @@ function renderFamiliesList() {
             <button class="btn-secondary btn-sm" onclick="saveFamilyStay('${f.code}')">Save Stay</button>
           </div>
         </div>
-        ${(f.members || []).map(m => `
-          <div style="margin-top:8px;">
+        ${(f.members || []).map(m => {
+          const needsRoom = m.attending_status === 'attending' && !m.room_no;
+          const roomDone = m.attending_status === 'attending' && m.room_no;
+          const rowBg = needsRoom ? '#FFF3CD' : (roomDone ? '#DCEFDC' : 'transparent');
+          return `
+          <div style="margin-top:8px;padding:6px;border-radius:6px;background:${rowBg};">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span style="min-width:150px;">${escapeHtml(m.name)} <span class="form-hint">(${escapeHtml(m.member_code)}${m.member_no === 1 ? ' · Head' : ''})</span></span>
               <button class="btn-secondary btn-sm" onclick="renameMemberPrompt('${m.id}', '${escapeHtml(m.name).replace(/'/g, "\\'")}')">✏️ Edit Name</button>
@@ -222,7 +238,8 @@ function renderFamiliesList() {
             </div>
             ${m.remarks ? `<div class="form-hint" style="margin-top:2px;">📝 ${escapeHtml(m.remarks)}</div>` : ''}
           </div>
-        `).join('')}
+        `;
+        }).join('')}
         <div style="margin-top:10px;">
           <button class="btn-secondary btn-sm" onclick="addMemberPrompt('${f.code}')">+ Add Member</button>
         </div>
@@ -421,12 +438,17 @@ function renderRoomGroup(title, members) {
   return `
     <div class="member-row">
       <div class="member-name">${escapeHtml(title)}</div>
-      ${members.map(m => `
-        <div style="margin-top:6px;">
+      ${members.map(m => {
+        const needsRoom = m.attending_status === 'attending' && !m.room_no;
+        const roomDone = m.attending_status === 'attending' && m.room_no;
+        const rowBg = needsRoom ? '#FFF3CD' : (roomDone ? '#DCEFDC' : 'transparent');
+        return `
+        <div style="margin-top:6px;padding:4px 6px;border-radius:6px;background:${rowBg};">
           <div class="form-hint" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${escapeHtml(m.name)} (${escapeHtml(m.member_code)}) - ${escapeHtml(m.family_name)}${m.remarks ? ' · 📝 ' + escapeHtml(m.remarks) : ''} ${attendingBadge(m.attending_status)}</div>
           ${m.travel ? `<div class="form-hint" style="color:var(--text-light);">${compactTravelLine(m.travel)}</div>` : ''}
         </div>
-      `).join('')}
+      `;
+      }).join('')}
     </div>
   `;
 }
