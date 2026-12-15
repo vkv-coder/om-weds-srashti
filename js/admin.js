@@ -6,6 +6,7 @@ const ADMIN_TOKEN_KEY = 'wd_admin_token';
 let adminFamilies = [];
 let adminMembers = [];
 let adminTab = null;
+let adminAnnouncementsCache = [];
 
 async function adminLogin() {
   const pin = document.getElementById('admin-pin').value;
@@ -998,14 +999,37 @@ async function loadAnnouncementsAdmin() {
   const { data, error } = await db.from('wd_announcements').select('*').order('created_at', { ascending: false });
   const listEl = document.getElementById('announcements-admin-list');
   if (error) { listEl.innerHTML = `<div class="error-msg">Could not load. ${error.message}</div>`; return; }
-  if (!data || data.length === 0) { listEl.innerHTML = `<div class="empty-state"><p>No announcements yet.</p></div>`; return; }
-  listEl.innerHTML = data.map(a => `
+  adminAnnouncementsCache = data || [];
+  if (adminAnnouncementsCache.length === 0) { listEl.innerHTML = `<div class="empty-state"><p>No announcements yet.</p></div>`; return; }
+  listEl.innerHTML = adminAnnouncementsCache.map(a => `
     <div class="announcement-item">
       <div class="an-title">${escapeHtml(a.title)}</div>
       <div>${escapeHtml(a.message)}</div>
-      <div class="an-time">${new Date(a.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="an-time">${new Date(a.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+        <button class="btn-secondary btn-sm" onclick="repostAnnouncement('${a.id}')">🔔 Repost</button>
+      </div>
     </div>
   `).join('');
+}
+
+// Re-sends the buzz for an announcement already in the list, without
+// creating a duplicate wd_announcements row - for when a guest's device
+// wasn't subscribed yet the first time it went out.
+async function repostAnnouncement(id) {
+  const a = adminAnnouncementsCache.find(x => x.id === id);
+  if (!a) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/wd-send-push`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: adminToken(), title: a.title, message: a.message })
+    });
+    const result = await res.json();
+    showToast(`✅ Reposted - buzzed ${result.sent || 0} device(s)`);
+  } catch (e) {
+    showToast('Repost failed to send.', 'error');
+  }
 }
 
 async function postAnnouncement() {
